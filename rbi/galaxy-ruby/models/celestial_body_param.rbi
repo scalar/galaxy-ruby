@@ -36,10 +36,16 @@ module ScalarGalaxy
         sig { params(diameter: Float).void }
         attr_writer :diameter
 
-        sig { returns(T.nilable(T.anything)) }
+        sig do
+          returns(T.nilable(ScalarGalaxy::CelestialBodyParam::Satellite::Orbit))
+        end
         attr_reader :orbit
 
-        sig { params(orbit: T.anything).void }
+        sig do
+          params(
+            orbit: ScalarGalaxy::CelestialBodyParam::Satellite::Orbit::OrHash
+          ).void
+        end
         attr_writer :orbit
 
         sig do
@@ -63,7 +69,7 @@ module ScalarGalaxy
             name: String,
             description: T.nilable(String),
             diameter: Float,
-            orbit: T.anything,
+            orbit: ScalarGalaxy::CelestialBodyParam::Satellite::Orbit::OrHash,
             type: ScalarGalaxy::CelestialBodyParam::Satellite::Type::OrSymbol
           ).returns(T.attached_class)
         end
@@ -83,12 +89,72 @@ module ScalarGalaxy
               name: String,
               description: T.nilable(String),
               diameter: Float,
-              orbit: T.anything,
+              orbit: ScalarGalaxy::CelestialBodyParam::Satellite::Orbit,
               type: ScalarGalaxy::CelestialBodyParam::Satellite::Type::OrSymbol
             }
           )
         end
         def to_hash
+        end
+
+        class Orbit < ScalarGalaxy::Internal::Type::BaseModel
+          OrHash =
+            T.type_alias do
+              T.any(
+                ScalarGalaxy::CelestialBodyParam::Satellite::Orbit,
+                ScalarGalaxy::Internal::AnyHash
+              )
+            end
+
+          # Average distance from the planet in kilometers
+          sig { returns(T.nilable(Float)) }
+          attr_reader :distance
+
+          sig { params(distance: Float).void }
+          attr_writer :distance
+
+          # Orbital period in Earth days
+          sig { returns(T.nilable(Float)) }
+          attr_reader :orbital_period
+
+          sig { params(orbital_period: Float).void }
+          attr_writer :orbital_period
+
+          # A planet in the Scalar Galaxy
+          sig { returns(T.nilable(ScalarGalaxy::PlanetParam)) }
+          attr_reader :planet
+
+          sig { params(planet: ScalarGalaxy::PlanetParam::OrHash).void }
+          attr_writer :planet
+
+          sig do
+            params(
+              distance: Float,
+              orbital_period: Float,
+              planet: ScalarGalaxy::PlanetParam::OrHash
+            ).returns(T.attached_class)
+          end
+          def self.new(
+            # Average distance from the planet in kilometers
+            distance: nil,
+            # Orbital period in Earth days
+            orbital_period: nil,
+            # A planet in the Scalar Galaxy
+            planet: nil
+          )
+          end
+
+          sig do
+            override.returns(
+              {
+                distance: Float,
+                orbital_period: Float,
+                planet: ScalarGalaxy::PlanetParam
+              }
+            )
+          end
+          def to_hash
+          end
         end
 
         module Type
