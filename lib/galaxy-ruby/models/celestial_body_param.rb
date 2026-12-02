@@ -31,8 +31,8 @@ module ScalarGalaxy
 
         # @!attribute orbit
         #
-        #   @return [Object, nil]
-        optional :orbit, ScalarGalaxy::Internal::Type::Unknown
+        #   @return [ScalarGalaxy::Models::CelestialBodyParam::Satellite::Orbit, nil]
+        optional :orbit, -> { ScalarGalaxy::CelestialBodyParam::Satellite::Orbit }
 
         # @!attribute type
         #
@@ -48,9 +48,37 @@ module ScalarGalaxy
         #
         #   @param diameter [Float] Diameter in kilometers
         #
-        #   @param orbit [Object]
+        #   @param orbit [ScalarGalaxy::Models::CelestialBodyParam::Satellite::Orbit]
         #
         #   @param type [Symbol, ScalarGalaxy::Models::CelestialBodyParam::Satellite::Type]
+
+        # @see ScalarGalaxy::Models::CelestialBodyParam::Satellite#orbit
+        class Orbit < ScalarGalaxy::Internal::Type::BaseModel
+          # @!attribute distance
+          #   Average distance from the planet in kilometers
+          #
+          #   @return [Float, nil]
+          optional :distance, Float
+
+          # @!attribute orbital_period
+          #   Orbital period in Earth days
+          #
+          #   @return [Float, nil]
+          optional :orbital_period, Float, api_name: :orbitalPeriod
+
+          # @!attribute planet
+          #   A planet in the Scalar Galaxy
+          #
+          #   @return [ScalarGalaxy::Models::PlanetParam, nil]
+          optional :planet, -> { ScalarGalaxy::PlanetParam }
+
+          # @!method initialize(distance: nil, orbital_period: nil, planet: nil)
+          #   @param distance [Float] Average distance from the planet in kilometers
+          #
+          #   @param orbital_period [Float] Orbital period in Earth days
+          #
+          #   @param planet [ScalarGalaxy::Models::PlanetParam] A planet in the Scalar Galaxy
+        end
 
         # @see ScalarGalaxy::Models::CelestialBodyParam::Satellite#type
         module Type

@@ -1,0 +1,21 @@
+module ScalarGalaxy
+  module Internal
+    class RawResponse[out Elem]
+      attr_reader status: Integer
+
+      attr_reader headers: ::Hash[String, String]
+
+      attr_reader url: URI::Generic
+
+      def initialize: (
+        status: Integer,
+        headers: ::Hash[String, String],
+        url: URI::Generic
+      ) { () -> Elem } -> void
+
+      def parse: -> Elem
+
+      def inspect: -> String
+    end
+  end
+end
