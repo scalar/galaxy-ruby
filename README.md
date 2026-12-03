@@ -31,7 +31,7 @@ The full API of this library can be found in [api.md](./api.md).
 Add the gem to your application's `Gemfile`:
 
 ```ruby
-gem "galaxy-ruby", "~> 0.6.0" # x-release-please-version
+gem "galaxy-ruby", "~> 0.7.0" # x-release-please-version
 ```
 
 Or install it directly:
