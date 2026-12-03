@@ -12,11 +12,15 @@ The full API of this library can be found in [api.md](./api.md).
 - [Usage](#usage)
 - [API Reference](./api.md)
 - [Authentication](#authentication)
+- [File uploads](#file-uploads)
+- [Enums](#enums)
 - [Errors](#errors)
 - [Client Options](#client-options)
 - [Request Options](#request-options)
 - [Retries and Timeouts](#retries-and-timeouts)
 - [Webhooks](#webhooks)
+- [Raw responses](#raw-responses)
+- [Undocumented requests](#undocumented-requests)
 - [Helpers](#helpers)
 - [Requirements](#requirements)
 
@@ -27,7 +31,7 @@ The full API of this library can be found in [api.md](./api.md).
 Add the gem to your application's `Gemfile`:
 
 ```ruby
-gem "galaxy-ruby", "~> 0.6.0" # x-release-please-version
+gem "galaxy-ruby", "~> 0.7.0" # x-release-please-version
 ```
 
 Or install it directly:
@@ -82,6 +86,18 @@ Declared schemes:
 - `apiKeyCookie` API key in cookie `api_key`
 - `oAuth2` OAuth2/OpenID Connect
 - `openIdConnect` OAuth2/OpenID Connect
+
+<br />
+
+## File uploads
+
+A file parameter takes a `Pathname`, an open `IO` such as `File.open(path, "rb")`, a `StringIO`, or a `String` holding the contents. A `Pathname` or an opened file sends its base name as the part's file name. To set the file name or content type yourself, wrap the contents in `ScalarGalaxy::FilePart.new(contents, filename: "name.txt", content_type: "text/plain")`.
+
+<br />
+
+## Enums
+
+Each enum is a module whose constants name its values, and whose `values` lists them. A string value reads back as a `Symbol`; integer, float and boolean values read back as themselves. For example, `ScalarGalaxy::Models::CelestialBody::Satellite::Type::MOON` is `:moon`, and `ScalarGalaxy::Models::CelestialBody::Satellite::Type.values` lists every value. Pass either the constant or the bare value. A value the module does not list is passed through as given rather than rejected, so a value the API adds later still reads back.
 
 <br />
 
@@ -173,6 +189,44 @@ The same resource also has:
 
 - `client.webhooks.verify_signature(payload: payload, headers: headers)` checks a delivery's signature, and fails when it does not verify.
 - `client.webhooks.parse_unsafe(payload)` decodes a body into a typed event without checking its signature. Use it only for a body verified elsewhere, or in tests.
+
+<br />
+
+## Raw responses
+
+To reach the HTTP response itself, call a method through `client.with_raw_response`, or through the `with_raw_response` of the resource it belongs to. It takes the same arguments as the ordinary method and returns a `ScalarGalaxy::Internal::RawResponse` carrying the `status`, the `headers` the server sent, keyed by lowercase name, and the `url` the response came from, after any redirect. Call `parse` on it for the value the ordinary method returns: a model, a page, a stream, or `nil`. The value is built once; later calls return the same object. For a streaming method, call `parse` and read the stream to the end or `close` it: until then the response holds its connection open.
+
+```ruby
+response = client.with_raw_response.planets.list({ limit: 10, offset: 0 })
+
+puts response.status
+puts response.url
+puts response.headers["content-type"]
+
+result = response.parse
+
+# The same call through the resource's own proxy:
+response = client.planets.with_raw_response.list({ limit: 10, offset: 0 })
+```
+
+<br />
+
+## Undocumented requests
+
+Every generated method takes `request_options:` with `extra_query`, `extra_headers` and `extra_body`, which add query parameters, headers and body properties the document does not describe. For an endpoint the SDK has no method for, call `client.request` with the HTTP method and a path relative to the base URL, written without a leading `/`, which would resolve it from the host root instead:
+
+```ruby
+result = client.request(
+  method: :post,
+  path: "undocumented/endpoint",
+  query: {"dry_run" => "true"},
+  body: {name: "value"}
+)
+
+puts result.inspect
+```
+
+The request goes through the client’s authentication, retries and timeouts like any generated method, and the decoded JSON body comes back as plain hashes and arrays. The `rbi/` and `sig/` signatures do not describe this call, so in a file Sorbet or Steep checks, call it through `T.unsafe(client)` or an untyped binding.
 
 <br />
 

@@ -27,6 +27,8 @@ module ScalarGalaxy
           top value
         ) -> ScalarGalaxy::Internal::Type::Converter::input?
 
+        private def self.discriminator_by_attribute: (::Hash[top, top] value) -> top
+
         def ===: (top other) -> bool
 
         def ==: (top other) -> bool

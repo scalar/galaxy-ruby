@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.0](https://github.com/scalar/galaxy-ruby/compare/v0.6.0...v0.7.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** 2 breaking changes to the SDK surface.
+    - response-shape `POST celestial-bodies→|CelestialBody::Satellite.orbit` — untyped in before, typed in the other (review: direction-dependent; read the hunk)
+    - request-shape `POST celestial-bodies.celestial_body|CelestialBodyParam::Satellite.orbit` — untyped in before, typed in the other (review: direction-dependent; read the hunk)
+
+### Features
+
+* **api:** update SDK surface (4 changes) ([dd3ddfd](https://github.com/scalar/galaxy-ruby/commit/dd3ddfd45370032a933ce1bbab0dc69b6003e4cf))
+
+
+### Chores
+
+* **api:** update generated SDK content ([77d9915](https://github.com/scalar/galaxy-ruby/commit/77d9915a9367d1a4f6dd8a6f3db63ff6f5884581))
+
 ## [0.6.0](https://github.com/scalar/galaxy-ruby/compare/v0.5.0...v0.6.0) (2026-11-25)
 
 

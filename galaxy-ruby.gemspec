@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
     "source_code_uri" => "https://github.com/scalar/galaxy-ruby",
     "bug_tracker_uri" => "https://github.com/scalar/galaxy-ruby/issues",
     "changelog_uri" => "https://github.com/scalar/galaxy-ruby/blob/main/CHANGELOG.md",
-    "rubygems_mfa_required" => "false"
+    "rubygems_mfa_required" => "true"
   }
   spec.files = Dir[
     "lib/**/*.rb",
