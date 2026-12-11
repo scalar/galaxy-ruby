@@ -47,7 +47,37 @@ module ScalarGalaxy
 
       RFC_3986_NOT_PCHARS: Regexp
 
+      PRINTED_MASK: String
+
+      COMMON_QUERY_CREDENTIAL_KEYS: ::Array[String]
+
+      PRINTED_QUERY_KEYS: ::Array[String]
+
+      PRINTED_QUERY_KEYS_LOWERED: ::Array[String]
+
+      USERINFO_RUN_START: Regexp
+
+      USERINFO_RUN_END: Regexp
+
+      QUERY_KEY_SEPARATOR: Regexp
+
+      QUERY_VALUE_END: Regexp
+
       def self?.uri_origin: (URI::Generic uri) -> String
+
+      def self?.printable_text: ((String | URI::Generic)? text, ?cut: bool) -> String?
+
+      def self?.printable_value: (top value) -> top
+
+      def self?.printable_url: (URI::Generic? url) -> String?
+
+      def self?.redact_userinfo: (String? text, ?cut: bool) -> String?
+
+      def self?.redact_query: (String? text, ::Array[String] keys) -> String?
+
+      def self?.redact_query_lowered: (String? text, ::Array[String] lowered) -> String?
+
+      def self?.redact_userinfo_text: (String text, bool cut) -> String
 
       def self?.encode_path: (String | Integer path) -> String
 

@@ -194,7 +194,7 @@ The same resource also has:
 
 ## Raw responses
 
-To reach the HTTP response itself, call a method through `client.with_raw_response`, or through the `with_raw_response` of the resource it belongs to. It takes the same arguments as the ordinary method and returns a `ScalarGalaxy::Internal::RawResponse` carrying the `status`, the `headers` the server sent, keyed by lowercase name, and the `url` the response came from, after any redirect. Call `parse` on it for the value the ordinary method returns: a model, a page, a stream, or `nil`. The value is built once; later calls return the same object. For a streaming method, call `parse` and read the stream to the end or `close` it: until then the response holds its connection open.
+To reach the HTTP response itself, call a method through `client.with_raw_response`, or through the `with_raw_response` of the resource it belongs to. It takes the same arguments as the ordinary method and returns a `ScalarGalaxy::Internal::RawResponse` carrying the `status`, the `headers` the server sent, keyed by lowercase name, and the `url` the response came from, after any redirect. That `url` is the URL as sent, so a credential carried in the query string or the base URL is in it; the response's `inspect` masks it. Call `parse` on it for the value the ordinary method returns: a model, a page, a stream, or `nil`. The value is built once; later calls return the same object. For a streaming method, call `parse` and read the stream to the end or `close` it: until then the response holds its connection open.
 
 ```ruby
 response = client.with_raw_response.planets.list({ limit: 10, offset: 0 })

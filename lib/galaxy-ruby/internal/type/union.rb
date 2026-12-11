@@ -170,12 +170,19 @@ module ScalarGalaxy
           end
 
           exactness = state.fetch(:exactness)
+          # An error already recorded when the union starts (an earlier element of the same array or
+          # map) is not this union's to clear: it is kept whichever arm is returned.
+          prior = state[:error]
 
           alternatives = []
           known_variants.each do |_, variant_fn|
             target = variant_fn.call
             exact = state[:exactness] = {yes: 0, no: 0, maybe: 0}
             state[:branched] += 1
+            # Each arm starts without an error and the chosen arm's own is restored below: one a
+            # rejected arm left would otherwise ride along with the arm that is returned, and make its
+            # model attribute raise on read although it decoded.
+            state[:error] = nil
 
             coerced =
               ScalarGalaxy::Internal::Type::Converter.coerce(target, value, state: state)
@@ -183,9 +190,10 @@ module ScalarGalaxy
             if (no + maybe).zero? || (!strictness && yes.positive?)
               exact.each { exactness[_1] += _2 }
               state[:exactness] = exactness
+              state[:error] ||= prior
               return coerced
             elsif maybe.positive?
-              alternatives << [[-yes, -maybe, no], exact, coerced]
+              alternatives << [[-yes, -maybe, no], exact, coerced, state[:error]]
             end
           end
 
@@ -194,8 +202,9 @@ module ScalarGalaxy
             exactness[:no] += 1
             state[:error] = ArgumentError.new("no matching variant for #{value.inspect}")
             value
-          in [[_, exact, coerced], *]
+          in [[_, exact, coerced, error], *]
             exact.each { exactness[_1] += _2 }
+            state[:error] = error || prior
             coerced
           end.tap { state[:exactness] = exactness }
         ensure

@@ -16,7 +16,8 @@ module ScalarGalaxy
       attr_reader :headers
 
       # The URL the response came from: the last one requested when the server
-      # redirected. A credential the client sends in the query string is redacted.
+      # redirected. It is the URL as sent, so a query-carried credential and a
+      # `user:password@` part of the base URL are in it; `#inspect` masks both.
       sig { returns(URI::Generic) }
       attr_reader :url
 

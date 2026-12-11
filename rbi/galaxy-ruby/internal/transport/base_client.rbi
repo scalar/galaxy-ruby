@@ -56,7 +56,6 @@ module ScalarGalaxy
               body: T.anything,
               max_retries: Integer,
               timeout: Float,
-              error_url: T.nilable(URI::Generic),
               auth_query_sent: T.nilable(T::Hash[String, T::Array[String]]),
               left_origin: T.nilable(T::Boolean)
             }
@@ -206,11 +205,6 @@ module ScalarGalaxy
         # @api private
         sig { overridable.returns(T::Array[String]) }
         private def auth_query_keys
-        end
-
-        # @api private
-        sig { params(url: T.nilable(URI::Generic)).returns(T.nilable(URI::Generic)) }
-        private def redact_url(url)
         end
 
         # @api private
