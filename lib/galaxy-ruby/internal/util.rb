@@ -244,6 +244,60 @@ module ScalarGalaxy
       # https://www.rfc-editor.org/rfc/rfc3986.html#section-3.3
       RFC_3986_NOT_PCHARS = /[^A-Za-z0-9\-._~!$&'()*+,;=:@]+/
 
+      # What the SDK prints in place of a credential: a URL's userinfo or a credential query value.
+      PRINTED_MASK = "***"
+
+      # Query and fragment keys whose value is masked in printed text whatever the SDK's own
+      # credentials are, matched ignoring ASCII case: the common token, key, secret and signing names
+      # a URL in a log line, an error body or a `Link` header may carry.
+      COMMON_QUERY_CREDENTIAL_KEYS = %w[
+        access_token
+        api-key
+        api_key
+        apikey
+        auth
+        auth_token
+        client_assertion
+        client_secret
+        id_token
+        key
+        password
+        private_token
+        refresh_token
+        secret
+        sig
+        signature
+        token
+        x-amz-credential
+        x-amz-security-token
+        x-amz-signature
+        x-api-key
+        x-goog-credential
+        x-goog-signature
+      ].freeze
+
+      # The keys printed text masks: the SDK's own query-carried credentials, then the common names.
+      PRINTED_QUERY_KEYS = (["api_key"] + COMMON_QUERY_CREDENTIAL_KEYS).uniq.freeze
+
+      # {PRINTED_QUERY_KEYS} as {redact_query} compares them, worked out once rather than for every
+      # string an error body holds: ASCII-lowercased bytes, without an empty name, which would mask
+      # the value of every bare `?=`.
+      PRINTED_QUERY_KEYS_LOWERED =
+        PRINTED_QUERY_KEYS.map { _1.downcase(:ascii).b }.uniq.reject(&:empty?).freeze
+
+      # Where a userinfo run may start: `//`, or `\/\/` as an encoder that escapes slashes writes it.
+      USERINFO_RUN_START = %r{//|\\/\\/}
+
+      # What ends a userinfo run: ASCII whitespace, `"`, `<`, `>`, a backtick, `?` or `#`.
+      USERINFO_RUN_END = /[ \t\n\r\f\v"<>`?#]/
+
+      # Where a credential key may start: after `?`, `&`, `#`, or `\u0026` (a JSON-escaped `&`).
+      QUERY_KEY_SEPARATOR = /[?&#]|\\u0026/
+
+      # What ends a credential value: ASCII whitespace, `&`, `#`, `"`, `<`, `>`, a backtick, or the
+      # JSON escape of `&`, `<` or `>` (the `\u` as written, the hex digits in either case).
+      QUERY_VALUE_END = /[ \t\n\r\f\v&#"<>`]|\\u00(?:26|3[cCeE])/
+
       class << self
         # @api private
         #
@@ -257,6 +311,185 @@ module ScalarGalaxy
           # a same-origin redirect loses its credentials.
           uri = URI(uri.to_s)
           "#{uri.scheme}://#{uri.host&.downcase}#{":#{uri.port}" unless uri.port == uri.default_port}"
+        end
+
+        # @api private
+        #
+        # The text as the SDK prints it, in an error's default message, a raw response's `#inspect` and
+        # the client's `#inspect`, which end up in logs and error trackers: every URL's userinfo and
+        # every credential query value becomes {PRINTED_MASK}, wherever in the text it appears. Only
+        # printed text goes through it: an error's and a raw response's `#url` stay the URL that was
+        # requested, credentials included.
+        #
+        # With `cut`, the text is the start of a longer one, an error body kept only up to
+        # {MAX_ERROR_BODY_BYTES}, so a userinfo run that reaches its end may have lost the `@` that
+        # ends it: such a run is masked whole rather than printing the start of a password. A query
+        # value that reaches the end is masked anyway.
+        #
+        # @param text [String, URI::Generic, nil]
+        # @param cut [Boolean] the text may stop part-way through a URL
+        #
+        # @return [String, nil]
+        def printable_text(text, cut: false)
+          return nil if text.nil?
+
+          redact_query_lowered(redact_userinfo(text.to_s, cut: cut), PRINTED_QUERY_KEYS_LOWERED)
+        end
+
+        # @api private
+        #
+        # A decoded body about to be printed, with {printable_text} applied to every string and symbol
+        # in it, hash keys, hash values and array elements included, so a URL is masked before
+        # anything escapes it.
+        #
+        # @param value [Object]
+        #
+        # @return [Object]
+        def printable_value(value)
+          case value
+          in String
+            printable_text(value)
+          in Symbol
+            # A decoded body's hash keys are symbols, which `inspect` escapes like strings. A masked one
+            # stays a string: interned again, two keys that mask alike would be one symbol.
+            masked = printable_text(value.to_s)
+            masked == value.to_s ? value : masked
+          in Hash
+            # By identity, so two keys that mask to the same text are both printed.
+            value.each_with_object({}.compare_by_identity) do |(key, item), shown|
+              shown[printable_value(key)] = printable_value(item)
+            end
+          in Array
+            value.map { printable_value(_1) }
+          else
+            value
+          end
+        end
+
+        # @api private
+        #
+        # A URL as the SDK prints it; see {printable_text}.
+        #
+        # @param url [URI::Generic, nil]
+        #
+        # @return [String, nil]
+        def printable_url(url) = printable_text(url)
+
+        # @api private
+        #
+        # The text with every URL's userinfo replaced by {PRINTED_MASK}.
+        #
+        # It scans the text once, in linear time on hostile input such as a server's error body. A run
+        # starts at every `//` (or `\/\/`), except the empty authority of `file:///`, and ends at
+        # whitespace, `"`, `<`, `>`, a backtick, `?`, `#` or the end. Everything between the slashes
+        # and the run's last `@` becomes the mask, so a password holding `/`, `:` or `@` is masked
+        # whole; an `@` in a path masks the host with it, which prints too little rather than a
+        # password.
+        #
+        # With `cut`, a run that reaches the end of the text is masked whole; see {printable_text}.
+        #
+        # @param text [String, nil]
+        # @param cut [Boolean]
+        #
+        # @return [String, nil]
+        def redact_userinfo(text, cut: false)
+          text && redact_userinfo_text(text, cut)
+        end
+
+        # @api private
+        #
+        # The text with the value of every key in `keys` that follows a `?`, `&`, `#` or `\u0026`
+        # and an `=` replaced by {PRINTED_MASK}, keys matched ignoring ASCII case only. It scans the
+        # whole text, not only what looks like a URL, so a form body's credential is masked too; the
+        # query is otherwise printed as it is, neither dropped nor reordered.
+        #
+        # @param text [String, nil]
+        # @param keys [Array<String>]
+        #
+        # @return [String, nil]
+        def redact_query(text, keys)
+          # As bytes, like the text they are compared with: `==` never matches a binary string against
+          # a UTF-8 one that holds a non-ASCII character, so a key such as `clé` would never be found.
+          redact_query_lowered(text, keys.map { _1.downcase(:ascii).b }.uniq.reject(&:empty?))
+        end
+
+        # @api private
+        #
+        # {redact_query} with the keys already lowercased to bytes, as {PRINTED_QUERY_KEYS_LOWERED}
+        # holds them.
+        #
+        # @param text [String, nil]
+        # @param lowered [Array<String>]
+        #
+        # @return [String, nil]
+        private def redact_query_lowered(text, lowered)
+          return text if text.nil? || lowered.empty?
+
+          source = text.b
+          out = "".b
+          index = 0
+          while (found = source.index(QUERY_KEY_SEPARATOR, index))
+            after = found + Regexp.last_match[0].bytesize
+            key = lowered.find do |name|
+              source.byteslice(after, name.bytesize)&.downcase(:ascii) == name &&
+                source.getbyte(after + name.bytesize) == 61 # "="
+            end
+            unless key
+              out << source.byteslice(index, after - index)
+              index = after
+              next
+            end
+            value_start = after + key.bytesize + 1
+            value_end = source.index(QUERY_VALUE_END, value_start) || source.bytesize
+            out << source.byteslice(index, value_start - index) << PRINTED_MASK
+            index = value_end
+          end
+          out << source.byteslice(index, source.bytesize - index)
+          out.force_encoding(text.encoding)
+        end
+
+        # @api private
+        #
+        # The text pass of {redact_userinfo}, on the text's bytes so a body that is not valid UTF-8 is
+        # masked all the same.
+        #
+        # @param text [String]
+        # @param cut [Boolean]
+        #
+        # @return [String]
+        private def redact_userinfo_text(text, cut)
+          source = text.b
+          out = "".b
+          index = 0
+          while (found = source.index(USERINFO_RUN_START, index))
+            start = found + Regexp.last_match[0].bytesize
+            # `file:///` has an empty authority, so no userinfo can follow it and a stack frame keeps
+            # its path; the scan resumes at the slash after the `//`. Only `file:` is exempt: after
+            # any other scheme an extra slash is one a parser may skip, with the credential after it.
+            if found >= 5 && source.byteslice(found - 5, 5).downcase(:ascii) == "file:" &&
+               (source.getbyte(start) == 47 || source.byteslice(start, 2) == "\\/") # "/" or "\/"
+              out << source.byteslice(index, start - index)
+              index = start
+              next
+            end
+            run_end = source.index(USERINFO_RUN_END, start)
+            # A run the cut ended may have lost its `@`, or the part of a password after an `@` it
+            # holds, so all of it is masked.
+            if run_end.nil? && cut && start < source.bytesize
+              out << source.byteslice(index, start - index) << PRINTED_MASK
+              index = source.bytesize
+              break
+            end
+            run_end ||= source.bytesize
+            # The last `@` within the run only, so no byte is searched again for a later run.
+            at = source.byteslice(start, run_end - start).rindex("@")
+            out << source.byteslice(index, start - index)
+            out << PRINTED_MASK << source.byteslice(start + at, run_end - start - at) if at
+            out << source.byteslice(start, run_end - start) unless at
+            index = run_end
+          end
+          out << source.byteslice(index, source.bytesize - index)
+          out.force_encoding(text.encoding)
         end
 
         # @api private

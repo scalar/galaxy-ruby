@@ -245,17 +245,21 @@ module ScalarGalaxy
               # credential headers, and an error is the kind of object that gets logged or inspected.
             rescue Timeout::Error
               raise ScalarGalaxy::Errors::APITimeoutError.new(
-                url: request.fetch(:error_url, url),
+                url: url,
                 request: nil
               )
             rescue StandardError
               raise ScalarGalaxy::Errors::APIConnectionError.new(
-                url: request.fetch(:error_url, url),
+                url: url,
                 request: nil
               )
             end
 
           _, response = enum.next
+          # The URL this hop requested, so `RawResponse#url` is the URL as sent on every Ruby: before
+          # 3.3, `Net::HTTP` drops a `user:password@` part from the request it sends, and so from the
+          # `uri` it hands the response.
+          response.uri = url
           body =
             ScalarGalaxy::Internal::Util.fused_enum(enum, external: true) do
               finished = true

@@ -116,10 +116,74 @@ module ScalarGalaxy
       # https://www.rfc-editor.org/rfc/rfc3986.html#section-3.3
       RFC_3986_NOT_PCHARS = T.let(/[^A-Za-z0-9\-._~!$&'()*+,;=:@]+/, Regexp)
 
+      PRINTED_MASK = T.let(T.unsafe(nil), String)
+
+      COMMON_QUERY_CREDENTIAL_KEYS = T.let(T.unsafe(nil), T::Array[String])
+
+      PRINTED_QUERY_KEYS = T.let(T.unsafe(nil), T::Array[String])
+
+      PRINTED_QUERY_KEYS_LOWERED = T.let(T.unsafe(nil), T::Array[String])
+
+      USERINFO_RUN_START = T.let(T.unsafe(nil), Regexp)
+
+      USERINFO_RUN_END = T.let(T.unsafe(nil), Regexp)
+
+      QUERY_KEY_SEPARATOR = T.let(T.unsafe(nil), Regexp)
+
+      QUERY_VALUE_END = T.let(T.unsafe(nil), Regexp)
+
       class << self
         # @api private
         sig { params(uri: URI::Generic).returns(String) }
         def uri_origin(uri)
+        end
+
+        # @api private
+        #
+        # The text as the SDK prints it: every URL's userinfo and every credential query value masked.
+        sig do
+          params(text: T.nilable(T.any(String, URI::Generic)), cut: T::Boolean).returns(T.nilable(String))
+        end
+        def printable_text(text, cut: false)
+        end
+
+        # @api private
+        #
+        # A decoded body about to be printed, with `printable_text` applied to every string and symbol in
+        # it; a symbol that masking changed comes back as a String.
+        sig { params(value: T.anything).returns(T.anything) }
+        def printable_value(value)
+        end
+
+        # @api private
+        #
+        # A URL as the SDK prints it; see `printable_text`.
+        sig { params(url: T.nilable(URI::Generic)).returns(T.nilable(String)) }
+        def printable_url(url)
+        end
+
+        # @api private
+        #
+        # The text with every URL's userinfo masked.
+        sig { params(text: T.nilable(String), cut: T::Boolean).returns(T.nilable(String)) }
+        def redact_userinfo(text, cut: false)
+        end
+
+        # @api private
+        #
+        # The text with the value of every credential key in `keys` masked.
+        sig { params(text: T.nilable(String), keys: T::Array[String]).returns(T.nilable(String)) }
+        def redact_query(text, keys)
+        end
+
+        # @api private
+        sig { params(text: T.nilable(String), lowered: T::Array[String]).returns(T.nilable(String)) }
+        private def redact_query_lowered(text, lowered)
+        end
+
+        # @api private
+        sig { params(text: String, cut: T::Boolean).returns(String) }
+        private def redact_userinfo_text(text, cut)
         end
 
         # @api private

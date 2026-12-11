@@ -211,8 +211,9 @@ module ScalarGalaxy
 
               case target
               in -> { _1 <= NilClass }
-                exactness[value.nil? ? :yes : :maybe] += 1
-                return nil
+                # nil itself matched `is_a?` above; anything else is a mismatch like any other: the
+                # value is kept and reported as the error.
+                state[:error] = TypeError.new("#{value.class} can't be coerced into #{NilClass}")
               in -> { _1 <= Integer }
                 case value
                 in Integer

@@ -23,8 +23,9 @@ module ScalarGalaxy
       # @return [Hash{String=>String}]
       attr_reader :headers
 
-      # The URL the response came from: the last one requested when the server redirected. A
-      # credential the client sends in the query string is redacted.
+      # The URL the response came from: the last one requested when the server redirected. It is the
+      # URL as sent, so a query-carried credential and a `user:password@` part of the base URL are
+      # in it; `#inspect` masks both.
       #
       # @return [URI::Generic]
       attr_reader :url
@@ -62,7 +63,11 @@ module ScalarGalaxy
       # @api private
       #
       # @return [String]
-      def inspect = "#<#{self.class}:0x#{object_id.to_s(16)} status=#{@status} url=#{@url}>"
+      def inspect
+        # Printed, so the URL shows without its credentials; `#url` keeps them.
+        url = ScalarGalaxy::Internal::Util.printable_url(@url)
+        "#<#{self.class}:0x#{object_id.to_s(16)} status=#{@status} url=#{url}>"
+      end
     end
   end
 end
