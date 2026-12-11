@@ -12,7 +12,7 @@ module ScalarGalaxy
           id: Integer,
           description: String?,
           diameter: Float,
-          orbit: top,
+          orbit: ScalarGalaxy::CelestialBody::Satellite::Orbit,
           type: ScalarGalaxy::Models::CelestialBody::Satellite::type_
         }
 
@@ -29,9 +29,11 @@ module ScalarGalaxy
 
         def diameter=: (Float) -> Float
 
-        attr_reader orbit: top?
+        attr_reader orbit: ScalarGalaxy::CelestialBody::Satellite::Orbit?
 
-        def orbit=: (top) -> top
+        def orbit=: (
+          ScalarGalaxy::CelestialBody::Satellite::Orbit
+        ) -> ScalarGalaxy::CelestialBody::Satellite::Orbit
 
         attr_reader type: ScalarGalaxy::Models::CelestialBody::Satellite::type_?
 
@@ -44,7 +46,7 @@ module ScalarGalaxy
           ?id: Integer,
           ?description: String?,
           ?diameter: Float,
-          ?orbit: top,
+          ?orbit: ScalarGalaxy::CelestialBody::Satellite::Orbit,
           ?type: ScalarGalaxy::Models::CelestialBody::Satellite::type_
         ) -> void
 
@@ -53,9 +55,42 @@ module ScalarGalaxy
           id: Integer,
           description: String?,
           diameter: Float,
-          orbit: top,
+          orbit: ScalarGalaxy::CelestialBody::Satellite::Orbit,
           type: ScalarGalaxy::Models::CelestialBody::Satellite::type_
         }
+
+        type orbit =
+          {
+            distance: Float,
+            orbital_period: Float,
+            planet: ScalarGalaxy::Planet
+          }
+
+        class Orbit < ScalarGalaxy::Internal::Type::BaseModel
+          attr_reader distance: Float?
+
+          def distance=: (Float) -> Float
+
+          attr_reader orbital_period: Float?
+
+          def orbital_period=: (Float) -> Float
+
+          attr_reader planet: ScalarGalaxy::Planet?
+
+          def planet=: (ScalarGalaxy::Planet) -> ScalarGalaxy::Planet
+
+          def initialize: (
+            ?distance: Float,
+            ?orbital_period: Float,
+            ?planet: ScalarGalaxy::Planet
+          ) -> void
+
+          def to_hash: -> {
+            distance: Float,
+            orbital_period: Float,
+            planet: ScalarGalaxy::Planet
+          }
+        end
 
         type type_ = :moon | :asteroid | :comet
 

@@ -70,6 +70,12 @@ module ScalarGalaxy
     sig { returns(ScalarGalaxy::Resources::Webhooks) }
     attr_reader :webhooks
 
+    # The methods of this client and its resources that send a request, each returning
+    # a raw response that carries the HTTP status and headers.
+    sig { returns(ScalarGalaxy::Client::WithRawResponse) }
+    def with_raw_response
+    end
+
     # @api private
     sig { override.returns(T::Hash[String, String]) }
     private def auth_headers
@@ -146,6 +152,25 @@ module ScalarGalaxy
       initial_retry_delay: ScalarGalaxy::Client::DEFAULT_INITIAL_RETRY_DELAY,
       max_retry_delay: ScalarGalaxy::Client::DEFAULT_MAX_RETRY_DELAY
     )
+    end
+
+    # The methods of {ScalarGalaxy::Client} that send a request, each returning a
+    # {ScalarGalaxy::Internal::RawResponse} that carries the HTTP status and headers.
+    # Call `parse` on it for the value the ordinary method returns.
+    class WithRawResponse
+      sig { returns(ScalarGalaxy::Resources::Planets::WithRawResponse) }
+      attr_reader :planets
+
+      sig { returns(ScalarGalaxy::Resources::CelestialBodies::WithRawResponse) }
+      attr_reader :celestial_bodies
+
+      sig { returns(ScalarGalaxy::Resources::Authentication::WithRawResponse) }
+      attr_reader :authentication
+
+      # @api private
+      sig { params(client: ScalarGalaxy::Client).returns(T.attached_class) }
+      def self.new(client:)
+      end
     end
   end
 end

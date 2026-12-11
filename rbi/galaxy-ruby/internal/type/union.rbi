@@ -63,6 +63,11 @@ module ScalarGalaxy
         private def resolve_variant(value)
         end
 
+        # @api private
+        sig { params(value: ScalarGalaxy::Internal::AnyHash).returns(T.anything) }
+        private def discriminator_by_attribute(value)
+        end
+
         sig { params(other: T.anything).returns(T::Boolean) }
         def ===(other)
         end

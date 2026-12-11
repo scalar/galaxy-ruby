@@ -341,31 +341,11 @@ module ScalarGalaxy
         # @api private
         #
         # Wire names of every query-carried credential, whether or not the client holds a value for
-        # it. Redaction and redirects key off these rather than off `auth_query`, which drops unset
-        # values: a key passed per call through `extra_query` travels under the same name.
+        # it. Redirects key off these rather than off `auth_query`, which drops unset values: a key
+        # passed per call through `extra_query` travels under the same name.
         #
         # @return [Array<String>]
         private def auth_query_keys = []
-
-        # @api private
-        #
-        # The URL with every `auth_query_keys` credential's value replaced, for anything that outlives the
-        # request: error messages and `#url`, `#inspect`, and the stream that raises from a frame. Those
-        # end up in logs and error trackers, and a query-carried key must not travel with them.
-        #
-        # @param url [URI::Generic, nil]
-        #
-        # @return [URI::Generic, nil]
-        private def redact_url(url)
-          secrets = auth_query_keys
-          return url if secrets.empty? || url.nil? || url.query.nil?
-
-          query = ScalarGalaxy::Internal::Util.decode_query(url.query)
-          secrets.each { query[_1] = ["REDACTED"] if query.key?(_1) }
-          redacted = url.dup
-          redacted.query = ScalarGalaxy::Internal::Util.encode_query(query)
-          redacted
-        end
 
         # @api private
         #
@@ -381,7 +361,7 @@ module ScalarGalaxy
         # original request carried (a per-call `extra_query` key included), and a value the server
         # already put in `Location` is left alone: missing credentials are appended to its query
         # string as-is, never decoded and re-encoded, so flags, `;`, key order and signed values
-        # survive byte for byte. The error URL is refreshed either way.
+        # survive byte for byte.
         #
         # @param previous [Hash{Symbol=>Object}]
         # @param redirected [Hash{Symbol=>Object}]
@@ -405,7 +385,7 @@ module ScalarGalaxy
             to = to.dup
             to.query = to.query.to_s.empty? ? appended : "#{to.query}&#{appended}"
           end
-          {**redirected, url: to, error_url: redact_url(to), auth_query_sent: sent, left_origin: left}
+          {**redirected, url: to, auth_query_sent: sent, left_origin: left}
         end
 
         # @api private
@@ -488,8 +468,11 @@ module ScalarGalaxy
           headers =
             ScalarGalaxy::Internal::Util.normalized_headers(merged, opts[:extra_headers].to_h)
 
+          # A generated key goes on every method but `GET`, the HTTP-idempotent ones included: that a
+          # method is idempotent by RFC does not make a server's side effects safe to replay. A
+          # caller's own key is sent on any method, `GET` too. Built once here, it is resent on retries.
           if @idempotency_header && !headers.key?(@idempotency_header) &&
-             (!Net::HTTP::IDEMPOTENT_METHODS_.include?(method.to_s.upcase) || opts.key?(:idempotency_key))
+             (method.to_s.downcase != "get" || opts.key?(:idempotency_key))
             headers[@idempotency_header] = opts.fetch(:idempotency_key) { generate_idempotency_key }
           end
 
@@ -522,7 +505,6 @@ module ScalarGalaxy
           {
             method: method,
             url: url,
-            error_url: redact_url(url),
             headers: headers,
             body: encoded,
             max_retries: opts.fetch(:max_retries, @max_retries),
@@ -639,7 +621,7 @@ module ScalarGalaxy
               end
 
             raise ScalarGalaxy::Errors::APIStatusError.for(
-              url: request.fetch(:error_url, url),
+              url: url,
               status: status,
               headers: headers,
               body: decoded,
@@ -712,14 +694,7 @@ module ScalarGalaxy
           # Don't send the current retry count in the headers if the caller modified the header defaults.
           send_retry_header = request.fetch(:headers)["x-scalar-retry-count"] == "0"
           status, response, stream =
-            begin
-              send_request(request, redirect_count: 0, retry_count: 0, send_retry_header: send_retry_header)
-            rescue ScalarGalaxy::Errors::APIError => e
-              # Connection, timeout and redirect errors are raised with the dialed URL; their messages
-              # carry none, so redacting the attribute is enough.
-              e.url = redact_url(e.url)
-              raise
-            end
+            send_request(request, redirect_count: 0, retry_count: 0, send_retry_header: send_retry_header)
 
           headers = ScalarGalaxy::Internal::Util.normalized_headers(response.each_header.to_h)
           # Only an operation declared to return raw bytes reads its body whole; every other buffered
@@ -730,31 +705,81 @@ module ScalarGalaxy
               stream: stream,
               download: model == StringIO
             )
-          case req
-          in stream: Class => st
-            st.new(
-              model: model,
-              url: request.fetch(:error_url, url),
-              status: status,
-              headers: headers,
-              response: response,
-              unwrap: unwrap,
-              stream: decoded
-            )
-          in page: Class => page
-            page.new(client: self, req: req, headers: headers, page_data: decoded)
-          else
-            unwrapped = ScalarGalaxy::Internal::Util.dig(decoded, unwrap)
-            ScalarGalaxy::Internal::Type::Converter.coerce(model, unwrapped)
+          # Builds what the method returns; `client` is the one a page fetches its next page with.
+          parse = lambda do |client|
+            case req
+            in stream: Class => st
+              st.new(
+                model: model,
+                url: url,
+                status: status,
+                headers: headers,
+                response: response,
+                unwrap: unwrap,
+                stream: decoded
+              )
+            in page: Class => page
+              page.new(client: client, req: req, headers: headers, page_data: decoded)
+            else
+              unwrapped = ScalarGalaxy::Internal::Util.dig(decoded, unwrap)
+              # `NilClass` is also the model of a method with nothing to decode, whose body, if the
+              # server sent one anyway, is dropped rather than returned.
+              if NilClass.equal?(model)
+                nil
+              else
+                ScalarGalaxy::Internal::Type::Converter.coerce(model, unwrapped)
+              end
+            end
           end
+          # A copy `with_raw_response` made hands back the status and headers and defers the value to
+          # `parse`. The body is already read (for a stream, its decoder is already set up), so the
+          # connection is released exactly as the ordinary call releases it. The value is built against
+          # the client the copy was made from, so a page's `next_page` returns a page again rather than
+          # another raw response.
+          parent = @raw_response_parent
+          return parse.call(self) if parent.nil?
+
+          ScalarGalaxy::Internal::RawResponse.new(
+            status: status,
+            headers: headers,
+            url: response.uri || url
+          ) do
+            parse.call(parent)
+          end
+        end
+
+        # @api private
+        #
+        # A copy of this client whose requests return a {ScalarGalaxy::Internal::RawResponse}
+        # instead of the decoded value. The generated `with_raw_response` proxies call their methods
+        # through it; it shares this client's options and connection pool.
+        #
+        # Called on such a copy, it copies the client the copy was made from, so a page is never built
+        # against a copy and `next_page` stays an ordinary call.
+        #
+        # @return [self]
+        def raw_response_client
+          base = @raw_response_parent || self
+          copy = base.dup
+          copy.raw_response_parent = base
+          copy
+        end
+
+        # @api private
+        #
+        # @param client [ScalarGalaxy::Internal::Transport::BaseClient]
+        protected def raw_response_parent=(client)
+          @raw_response_parent = client
         end
 
         # @api private
         #
         # @return [String]
         def inspect
+          # `inspect` reaches logs and consoles, so the base URL shows without its credentials.
+          shown = ScalarGalaxy::Internal::Util.printable_url(@base_url)
           # rubocop:disable-next Layout/LineLength
-          "#<#{self.class.name}:0x#{object_id.to_s(16)} base_url=#{@base_url} max_retries=#{@max_retries} timeout=#{@timeout}>"
+          "#<#{self.class.name}:0x#{object_id.to_s(16)} base_url=#{shown} max_retries=#{@max_retries} timeout=#{@timeout}>"
         end
 
         define_sorbet_constant!(:RequestComponents) do

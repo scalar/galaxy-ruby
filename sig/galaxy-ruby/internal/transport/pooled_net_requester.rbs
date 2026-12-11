@@ -10,8 +10,7 @@ module ScalarGalaxy
             url: URI::Generic,
             headers: ::Hash[String, String],
             body: top,
-            deadline: Float,
-            ?error_url: URI::Generic?
+            deadline: Float
           }
 
         KEEP_ALIVE_TIMEOUT: 30

@@ -194,11 +194,63 @@ module ScalarGalaxy
         )
       end
 
+      # This resource's methods that send a request, each returning a
+      # {ScalarGalaxy::Internal::RawResponse} that carries the HTTP status, headers and
+      # URL. Call `parse` on it for the value the ordinary method returns.
+      #
+      # @return [ScalarGalaxy::Resources::Planets::WithRawResponse]
+      def with_raw_response
+        @with_raw_response ||=
+          ScalarGalaxy::Resources::Planets::WithRawResponse.new(client: @client.raw_response_client)
+      end
+
       # @api private
       #
       # @param client [ScalarGalaxy::Client]
       def initialize(client:)
         @client = client
+      end
+
+      # The methods of {ScalarGalaxy::Resources::Planets} that send a request, each
+      # returning a {ScalarGalaxy::Internal::RawResponse} that carries the HTTP status
+      # and headers. Call `parse` on it for the value the ordinary method returns.
+      class WithRawResponse
+        # @see ScalarGalaxy::Resources::Planets#create
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::Planet>]
+        def create(...) = @_target.create(...)
+
+        # @see ScalarGalaxy::Resources::Planets#retrieve
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::Planet>]
+        def retrieve(...) = @_target.retrieve(...)
+
+        # @see ScalarGalaxy::Resources::Planets#update
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::Planet>]
+        def update(...) = @_target.update(...)
+
+        # @see ScalarGalaxy::Resources::Planets#list
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::PlanetListResponse>]
+        def list(...) = @_target.list(...)
+
+        # @see ScalarGalaxy::Resources::Planets#delete
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<nil>]
+        def delete(...) = @_target.delete(...)
+
+        # @see ScalarGalaxy::Resources::Planets#upload_image
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::PlanetUploadImageResponse>]
+        def upload_image(...) = @_target.upload_image(...)
+
+        # @api private
+        #
+        # @param client [ScalarGalaxy::Client] a client whose requests return a raw response.
+        def initialize(client:)
+          @_target = ScalarGalaxy::Resources::Planets.new(client: client)
+        end
       end
     end
   end

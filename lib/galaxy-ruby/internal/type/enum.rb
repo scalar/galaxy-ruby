@@ -20,10 +20,22 @@ module ScalarGalaxy
         include ScalarGalaxy::Internal::Type::Converter
         include ScalarGalaxy::Internal::Util::SorbetRuntimeSupport
 
-        # All of the valid Symbol values for this enum.
+        # @api private
+        #
+        # Records each member as the module defines it. `Module#constants` lists a module's
+        # constants in no particular order, so `values` reads this list to report the members in
+        # the order the spec declares them.
+        #
+        # @param name [Symbol]
+        def const_added(name)
+          super
+          (@declared_members ||= []) << name
+        end
+
+        # All of the valid Symbol values for this enum, in declared order.
         #
         # @return [Array<NilClass, Boolean, Integer, Float, Symbol>]
-        def values = constants.map { const_get(_1) }
+        def values = (@declared_members || constants).map { const_get(_1) }
 
         # @api public
         #

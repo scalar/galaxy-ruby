@@ -69,11 +69,49 @@ module ScalarGalaxy
         )
       end
 
+      # This resource's methods that send a request, each returning a
+      # {ScalarGalaxy::Internal::RawResponse} that carries the HTTP status, headers and
+      # URL. Call `parse` on it for the value the ordinary method returns.
+      #
+      # @return [ScalarGalaxy::Resources::Authentication::WithRawResponse]
+      def with_raw_response
+        @with_raw_response ||=
+          ScalarGalaxy::Resources::Authentication::WithRawResponse.new(client: @client.raw_response_client)
+      end
+
       # @api private
       #
       # @param client [ScalarGalaxy::Client]
       def initialize(client:)
         @client = client
+      end
+
+      # The methods of {ScalarGalaxy::Resources::Authentication} that send a request,
+      # each returning a {ScalarGalaxy::Internal::RawResponse} that carries the HTTP
+      # status and headers. Call `parse` on it for the value the ordinary method
+      # returns.
+      class WithRawResponse
+        # @see ScalarGalaxy::Resources::Authentication#create_token
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::AuthenticationCreateTokenResponse>]
+        def create_token(...) = @_target.create_token(...)
+
+        # @see ScalarGalaxy::Resources::Authentication#create_user
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::User>]
+        def create_user(...) = @_target.create_user(...)
+
+        # @see ScalarGalaxy::Resources::Authentication#list_me
+        #
+        # @return [ScalarGalaxy::Internal::RawResponse<ScalarGalaxy::Models::User>]
+        def list_me(...) = @_target.list_me(...)
+
+        # @api private
+        #
+        # @param client [ScalarGalaxy::Client] a client whose requests return a raw response.
+        def initialize(client:)
+          @_target = ScalarGalaxy::Resources::Authentication.new(client: client)
+        end
       end
     end
   end

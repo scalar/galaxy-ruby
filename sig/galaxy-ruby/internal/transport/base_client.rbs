@@ -31,7 +31,6 @@ module ScalarGalaxy
             body: top,
             max_retries: Integer,
             timeout: Float,
-            ?error_url: URI::Generic?,
             ?auth_query_sent: ::Hash[String, ::Array[String]],
             ?left_origin: bool
           }
@@ -116,8 +115,6 @@ module ScalarGalaxy
 
         private def auth_query_keys: -> ::Array[String]
 
-        private def redact_url: (URI::Generic? url) -> URI::Generic?
-
         private def reauthorize_redirect: (
           ScalarGalaxy::Internal::Transport::BaseClient::request_input previous,
           ScalarGalaxy::Internal::Transport::BaseClient::request_input redirected
@@ -161,6 +158,8 @@ module ScalarGalaxy
           ?model: ScalarGalaxy::Internal::Type::Converter::input?,
           ?options: ScalarGalaxy::request_opts?
         ) -> top
+
+        def raw_response_client: -> self
 
         def inspect: -> String
       end

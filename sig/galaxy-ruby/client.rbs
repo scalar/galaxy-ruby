@@ -41,6 +41,8 @@ module ScalarGalaxy
 
     attr_reader webhooks: ScalarGalaxy::Resources::Webhooks
 
+    def with_raw_response: -> ScalarGalaxy::Client::WithRawResponse
+
     private def auth_headers: -> ::Hash[String, String]
 
     private def auth_header_keys: -> ::Array[String]
@@ -66,5 +68,15 @@ module ScalarGalaxy
       ?initial_retry_delay: Float,
       ?max_retry_delay: Float
     ) -> void
+
+    class WithRawResponse
+      attr_reader planets: ScalarGalaxy::Resources::Planets::WithRawResponse
+
+      attr_reader celestial_bodies: ScalarGalaxy::Resources::CelestialBodies::WithRawResponse
+
+      attr_reader authentication: ScalarGalaxy::Resources::Authentication::WithRawResponse
+
+      def initialize: (client: ScalarGalaxy::Client) -> void
+    end
   end
 end

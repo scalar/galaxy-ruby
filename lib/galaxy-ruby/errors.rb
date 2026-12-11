@@ -201,7 +201,26 @@ module ScalarGalaxy
       # @param response [nil]
       # @param message [String, nil]
       def initialize(url:, status:, headers:, body:, request:, response:, message: nil)
-        message ||= {url: url.to_s, status: status, body: body}
+        # The message is printed, so every URL in it, the request's and any the body echoes, shows
+        # without its credentials; `#url` and `#body` keep them. Each part is masked before `inspect`
+        # writes it, never the inspected text: `inspect` doubles every backslash, which would hide a
+        # JSON-escaped `https:\/\/user:pass@`, and spells a newline `\n`, which would let a run read
+        # past the line that ended it.
+        #
+        # A string body as long as `MAX_ERROR_BODY_BYTES` is taken as cut: the SDK keeps only that
+        # much of an error body, and one the cut left unparseable stays the raw text, printed whole.
+        # Its last URL may stop before the `@` that ends its userinfo, so that run is masked whole; a
+        # body exactly that long and not cut only has a trailing run masked that needed none.
+        unless message
+          util = ScalarGalaxy::Internal::Util
+          shown =
+            if body.is_a?(String) && body.bytesize >= util::MAX_ERROR_BODY_BYTES
+              util.printable_text(body, cut: true)
+            else
+              util.printable_value(body)
+            end
+          message = {url: util.printable_url(url), status: status, body: shown}.to_s
+        end
         super(
           url: url,
           status: status,

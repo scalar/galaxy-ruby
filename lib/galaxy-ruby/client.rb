@@ -79,6 +79,15 @@ module ScalarGalaxy
     # @return [ScalarGalaxy::Resources::Webhooks]
     attr_reader :webhooks
 
+    # The methods of this client and its resources that send a request, each returning
+    # a {ScalarGalaxy::Internal::RawResponse} that carries the HTTP status and
+    # headers. Call `parse` on it for the value the ordinary method returns.
+    #
+    # @return [ScalarGalaxy::Client::WithRawResponse]
+    def with_raw_response
+      @with_raw_response ||= ScalarGalaxy::Client::WithRawResponse.new(client: raw_response_client)
+    end
+
     # @api private
     #
     # @return [Hash{String=>String}]
@@ -260,6 +269,30 @@ module ScalarGalaxy
       @celestial_bodies = ScalarGalaxy::Resources::CelestialBodies.new(client: self)
       @authentication = ScalarGalaxy::Resources::Authentication.new(client: self)
       @webhooks = ScalarGalaxy::Resources::Webhooks.new(client: self)
+    end
+
+    # The methods of {ScalarGalaxy::Client} that send a request, each returning a
+    # {ScalarGalaxy::Internal::RawResponse} that carries the HTTP status and headers.
+    # Call `parse` on it for the value the ordinary method returns.
+    class WithRawResponse
+      # @return [ScalarGalaxy::Resources::Planets::WithRawResponse]
+      attr_reader :planets
+
+      # @return [ScalarGalaxy::Resources::CelestialBodies::WithRawResponse]
+      attr_reader :celestial_bodies
+
+      # @return [ScalarGalaxy::Resources::Authentication::WithRawResponse]
+      attr_reader :authentication
+
+      # @api private
+      #
+      # @param client [ScalarGalaxy::Client] a client whose requests return a raw response.
+      def initialize(client:)
+        @_target = client
+        @planets = ScalarGalaxy::Resources::Planets::WithRawResponse.new(client: client)
+        @celestial_bodies = ScalarGalaxy::Resources::CelestialBodies::WithRawResponse.new(client: client)
+        @authentication = ScalarGalaxy::Resources::Authentication::WithRawResponse.new(client: client)
+      end
     end
   end
 end

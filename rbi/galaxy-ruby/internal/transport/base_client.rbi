@@ -56,7 +56,6 @@ module ScalarGalaxy
               body: T.anything,
               max_retries: Integer,
               timeout: Float,
-              error_url: T.nilable(URI::Generic),
               auth_query_sent: T.nilable(T::Hash[String, T::Array[String]]),
               left_origin: T.nilable(T::Boolean)
             }
@@ -209,11 +208,6 @@ module ScalarGalaxy
         end
 
         # @api private
-        sig { params(url: T.nilable(URI::Generic)).returns(T.nilable(URI::Generic)) }
-        private def redact_url(url)
-        end
-
-        # @api private
         sig do
           params(
             previous: ScalarGalaxy::Internal::Transport::BaseClient::RequestInput,
@@ -313,6 +307,14 @@ module ScalarGalaxy
           model: ScalarGalaxy::Internal::Type::Unknown,
           options: {}
         )
+        end
+
+        # @api private
+        #
+        # A copy of this client whose requests return a raw response instead of the
+        # decoded value; the generated `with_raw_response` proxies call through it.
+        sig { returns(T.self_type) }
+        def raw_response_client
         end
 
         # @api private

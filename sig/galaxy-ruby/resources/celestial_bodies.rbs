@@ -6,7 +6,18 @@ module ScalarGalaxy
         ?request_options: ScalarGalaxy::request_opts
       ) -> ScalarGalaxy::Models::celestial_body
 
+      def with_raw_response: -> ScalarGalaxy::Resources::CelestialBodies::WithRawResponse
+
       def initialize: (client: ScalarGalaxy::Client) -> void
+
+      class WithRawResponse
+        def create: (
+          celestial_body: ScalarGalaxy::Models::celestial_body_param,
+          ?request_options: ScalarGalaxy::request_opts
+        ) -> ScalarGalaxy::Internal::RawResponse[ScalarGalaxy::Models::celestial_body]
+
+        def initialize: (client: ScalarGalaxy::Client) -> void
+      end
     end
   end
 end

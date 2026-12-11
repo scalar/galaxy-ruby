@@ -14,8 +14,7 @@ module ScalarGalaxy
               url: URI::Generic,
               headers: T::Hash[String, String],
               body: T.anything,
-              deadline: Float,
-              error_url: T.nilable(URI::Generic)
+              deadline: Float
             }
           end
 
